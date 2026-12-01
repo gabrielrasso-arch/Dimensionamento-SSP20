@@ -27,3 +27,10 @@ md.append("|" + "---|" * len(cabecalho))
 
 for linha in range(3, 15):            # linhas 3 a 14 da planilha (ruas 12 a 1)
     rua = celula(linha, "P")
+    valores = [celula(linha, colunas[c]) for c in cabecalho[1:]]
+    md.append(f"| {rua} | " + " | ".join(valores) + " |")
+
+md.append("\n_Atualizado automaticamente via Google Sheets._")
+
+with open("README.md", "w", encoding="utf-8") as f:
+    f.write("\n".join(md))
