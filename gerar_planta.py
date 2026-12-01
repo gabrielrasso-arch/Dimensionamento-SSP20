@@ -2,9 +2,15 @@ import csv, io, os, re, requests, unicodedata
 
 URL = os.environ["PLANILHA_CSV_URL"]
 resp = requests.get(URL, timeout=30)
-resp.encoding = "utf-8"
+print("Status HTTP:", resp.status_code, "| bytes:", len(resp.content))
 texto = resp.content.decode("utf-8-sig", errors="replace")
+
+print("===== INICIO DO CONTEUDO RECEBIDO =====")
+print(texto[:400])
+print("===== FIM DO TRECHO =====")
+
 linhas = list(csv.reader(io.StringIO(texto)))
+print("Total de linhas lidas:", len(linhas))
 
 def norm(s):
     s = unicodedata.normalize("NFKD", s or "")
@@ -12,25 +18,23 @@ def norm(s):
     s = re.sub(r"[^A-Za-z0-9 ]+", " ", s)
     return " ".join(s.split()).upper()
 
-# Diagnóstico: mostra as linhas que contêm "RUA" (aparece no log)
-for i, linha in enumerate(linhas):
-    if any("RUA" in norm(c).split() for c in linha):
-        print("Linha com RUA:", i + 1, [c for c in linha if c])
-
-# 1) Acha a linha do cabeçalho (a que tem uma célula "RUA")
 cab_idx = None
 for i, linha in enumerate(linhas):
-    if any("RUA" in norm(c).split() for c in linha):
+    if any(norm(c) == "RUA" for c in linha):
         cab_idx = i
         break
+
 if cab_idx is None:
-    raise SystemExit("Cabeçalho RUA não encontrado. Veja as linhas do CSV no log acima.")
+    print("Primeiras 15 linhas lidas:")
+    for linha in linhas[:15]:
+        print([c for c in linha if c])
+    raise SystemExit("Cabeçalho RUA não encontrado. Veja o trecho acima no log.")
 
 cab = linhas[cab_idx]
 
 def col(nome):
     for j, c in enumerate(cab):
-        if nome in norm(c).split() or norm(c) == nome:
+        if norm(c) == nome:
             return j
     return None
 
