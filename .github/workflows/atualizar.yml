@@ -1,0 +1,34 @@
+name: Atualizar planta
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"   # a cada 2 horas
+  workflow_dispatch:         # permite rodar manualmente
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Gerar planta
+        env:
+          PLANILHA_CSV_URL: ${{ secrets.PLANILHA_CSV_URL }}
+        run: |
+          pip install requests
+          python gerar_planta.py
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add README.md
+          git diff --cached --quiet || git commit -m "Atualiza planta"
+          git push
